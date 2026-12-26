@@ -1,0 +1,30 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "PhasePlot.Wpf", "src\PhasePlot.Wpf\PhasePlot.Wpf.csproj", "{6ECD18B3-ADED-4F86-8744-6A3ED6B401F5}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "PhasePlot.Core", "src\PhasePlot.Core\PhasePlot.Core.csproj", "{C511ACE0-17AB-4460-88D4-35FC0B42D5F9}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "PhasePlot.Tests", "tests\PhasePlot.Tests\PhasePlot.Tests.csproj", "{BEA12545-9439-4604-9D53-99918353B855}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{6ECD18B3-ADED-4F86-8744-6A3ED6B401F5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6ECD18B3-ADED-4F86-8744-6A3ED6B401F5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6ECD18B3-ADED-4F86-8744-6A3ED6B401F5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6ECD18B3-ADED-4F86-8744-6A3ED6B401F5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C511ACE0-17AB-4460-88D4-35FC0B42D5F9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C511ACE0-17AB-4460-88D4-35FC0B42D5F9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C511ACE0-17AB-4460-88D4-35FC0B42D5F9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C511ACE0-17AB-4460-88D4-35FC0B42D5F9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BEA12545-9439-4604-9D53-99918353B855}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BEA12545-9439-4604-9D53-99918353B855}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BEA12545-9439-4604-9D53-99918353B855}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BEA12545-9439-4604-9D53-99918353B855}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

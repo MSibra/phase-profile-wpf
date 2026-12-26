@@ -1,0 +1,14 @@
+.vs/
+.vscode/
+.idea/
+**/bin/
+**/obj/
+*.user
+*.suo
+*.log
+*.tmp
+*.csv
+profiles.json
+*.zip
+.DS_Store
+Thumbs.db

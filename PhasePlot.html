@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhasePlot · Perfiles por fases</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f6;color:#122f41;font:15px/1.5 "Segoe UI",Arial,sans-serif}
+main{width:min(1180px,94%);margin:28px auto}header,.row,.title{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.brand{font-size:26px;font-weight:750;display:flex;align-items:center;gap:10px;letter-spacing:-.7px}small,.hint,footer{color:#526a79;font-size:13px}
+header{margin-bottom:20px}button,input,textarea,select{font:inherit;border:1px solid #c8d6dd;border-radius:7px;padding:10px 12px;color:inherit;background:white}
+button{font-weight:600;cursor:pointer}button:disabled{opacity:.5;cursor:default}button:hover:enabled{background:#e2eeef}
+button.primary{color:white;background:#006e66;border-color:#006e66}button.primary:hover{background:#005750}input,textarea,select{width:100%;margin:5px 0 0}
+textarea{resize:vertical;font:15px/1.6 Consolas,monospace}label{display:block;font-size:14px;font-weight:600;margin-top:16px}label input,label textarea,label select{font-weight:400}
+.panel{display:grid;grid-template-columns:296px minmax(0,1fr);gap:18px}aside,article{background:white;border:1px solid #dfe7ea;border-radius:14px;padding:24px}
+h1,h2,p{margin:0}h1{font-size:23px;letter-spacing:-.5px}h2{font-size:17px}p.hint{margin-top:5px}form .row{margin-top:20px}form button{flex:1}
+.metrics{display:flex;flex-wrap:wrap;gap:16px 38px;margin:17px 0 4px}.metrics b{display:block;font-size:21px;font-weight:600;line-height:1.28;font-variant-numeric:tabular-nums}
+#graph svg{display:block;width:100%;height:auto}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;border-bottom:1px solid #e6edef;padding:8px}th{font-weight:600;color:#526a79}th:first-child,td:first-child{text-align:left}
+tbody tr:hover{background:#eef8f7}.table{overflow:auto}#warning{color:#a72924;font-size:14px;margin-top:12px}footer{margin:18px 0}
+.status{color:#006e66;background:#e6f4f1;border-radius:6px;padding:4px 9px;font-size:13px;font-weight:600}
+@media(max-width:850px){.panel{grid-template-columns:1fr}aside,article{padding:16px}main{margin:16px auto}textarea{max-height:80px}}
+@media(max-width:550px){#graph{overflow:auto}#graph svg{min-width:530px}th,td{padding:6px;font-size:13px}.metrics{gap:15px}}
+</style>
+<main>
+<header><div class="brand"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 38 38"><rect width="38" height="38" rx="9" fill="#006e66"/><path d="M6 27 L13 16 H20 L25 10 H32" fill="none" stroke="white" stroke-width="2.5"/><circle cx="25" cy="10" r="3" fill="#ffc979"/></svg>PhasePlot</div><small>Visor sin conexión · Datos de ejemplo</small></header>
+<div class="panel">
+<aside>
+<h2>Definir el perfil</h2>
+<form id="editor">
+<label>Ejemplo<select id="preset"><option value="0">Dos mesetas</option><option value="1">Rampa y retorno</option><option value="2">Perfil escalonado</option></select></label>
+<label>Temperatura inicial (°C)<input id="start" type="text" value="20" inputmode="decimal" autocomplete="off"></label>
+<label>Fases<textarea id="stages" rows="4" spellcheck="false">200,60+200,40+450,80+450,40+80,80</textarea></label>
+<p class="hint">Escribe temperatura y duración separadas por coma. Usa + para añadir otra fase y punto para los decimales.</p>
+<div class="row"><button class="primary" type="submit">Dibujar</button><button type="button" id="csv">CSV ↓</button></div>
+<p role="alert" id="warning"></p>
+</form>
+</aside>
+<article>
+<div class="title"><h1>Temperatura y tiempo</h1><span class="status" id="state">Vista previa</span></div>
+<div class="metrics" aria-live="polite">
+<div><small>Fases</small><b id="count"></b></div>
+<div><small>Duración total</small><b id="duration"></b></div>
+<div><small>Mínima</small><b id="low"></b></div>
+<div><small>Máxima</small><b id="high"></b></div>
+</div>
+<div id="graph"></div>
+<div class="table"><table><thead><tr><th>Fase</th><th>Duración</th><th>Acumulado</th><th>Temp. final</th><th>Variación</th></tr></thead><tbody id="data"></tbody></table></div>
+</article>
+</div>
+<footer>La temperatura inicial se incluye en los extremos. La duración se expresa en unidades de tiempo (u. t.). El visor solo conserva los datos de esta sesión.</footer>
+</main>
+<script>
+"use strict";
+const examples = [
+ ["20","200,60+200,40+450,80+450,40+80,80"],
+ ["30","380,120+30,80"],
+ ["25","100,30+100,25+220,40+220,25+340,45+340,35"]
+];
+function numberOf(raw,lo,hi,label){
+ const v=raw.trim(), n=Number(v);
+ if(!/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(v)||!Number.isFinite(n)||n<lo||n>hi)
+   throw Error(label+" debe estar entre "+lo+" y "+hi+". Usa punto decimal.");
+ return n;
+}
+const round=n=>Number(n.toFixed(10));
+function series(initial,source){
+ const rows=[{t:0,y:numberOf(initial,0,1500,"La temperatura inicial"),dt:0}];
+ source.split("+").forEach((part,i)=>{
+   const pair=part.split(","),prefix="Fase "+(i+1)+". ";
+   if(pair.length!==2)throw Error(prefix+"Escribe temperatura,duración.");
+   const y=numberOf(pair[0],0,1500,prefix+"La temperatura");
+   const dt=numberOf(pair[1],20,10000,prefix+"La duración");
+   rows.push({t:round(rows[rows.length-1].t+dt),y,dt});
+ });
+ return rows;
+}
+const fmt=x=>x.toLocaleString("es-ES",{maximumFractionDigits:6});
+const csvText=rows=>"tiempo_acumulado,temperatura_final\n"+rows.map(p=>p.t+","+p.y+"\n").join("");
+function chart(rows){
+ const end=rows[rows.length-1].t;
+ const top=Math.max(50,Math.ceil(rows.reduce((m,p)=>Math.max(m,p.y),0)*1.1/50)*50);
+ const x=t=>62+660*t/end, y=v=>278-236*v/top;
+ let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 342" role="img" aria-label="Perfil de temperatura por tiempo acumulado" style="font-family:Arial,sans-serif;font-size:14px" fill="#486476">';
+ s+='<rect width="768" height="342" fill="white" rx="12"/><text x="16" y="21">Temperatura (°C)</text><text x="392" y="329" text-anchor="middle">Tiempo acumulado (u. t.)</text>';
+ for(let i=0;i<=5;i++){
+   const a=end*i/5,b=top*i/5;
+   s+='<path fill="none" stroke="#dfe8ec" d="M62 '+y(b)+'H722 M'+x(a)+' 42V278"/>';
+   s+='<text x="50" y="'+(y(b)+5)+'" text-anchor="end">'+fmt(b)+'</text>';
+   s+='<text x="'+x(a)+'" y="301" text-anchor="middle">'+fmt(a)+'</text>';
+ }
+ const points=rows.map(p=>x(p.t)+','+y(p.y)).join(' ');
+ s+='<polygon points="62,278 '+points+' 722,278" fill="#0c9386" opacity=".09"/>';
+ s+='<polyline fill="none" stroke="#00766c" stroke-width="3.5" stroke-linejoin="round" points="'+points+'"/>';
+ rows.forEach((p,i)=>{
+   s+='<circle cx="'+x(p.t)+'" cy="'+y(p.y)+'" r="5" stroke="#00766c" fill="white" stroke-width="2.5"><title>'+(i?'Fase '+i:'Inicio')+' · '+fmt(p.t)+' u. t. · '+fmt(p.y)+' °C</title></circle>';
+ });
+ return s+'</svg>';
+}
+const by=id=>document.getElementById(id);
+let active=[];
+function render(){
+ try{
+   const rows=series(by("start").value,by("stages").value);
+   by("count").textContent=rows.length-1;
+   by("duration").textContent=fmt(rows[rows.length-1].t)+" u. t.";
+   by("low").textContent=fmt(rows.reduce((m,p)=>Math.min(m,p.y),1500))+" °C";
+   by("high").textContent=fmt(rows.reduce((m,p)=>Math.max(m,p.y),0))+" °C";
+   by("graph").innerHTML=chart(rows);
+   by("data").innerHTML=rows.slice(1).map((p,j)=>{
+      const diff=round(p.y-rows[j].y);
+      return "<tr><td>"+(j+1)+"</td><td>"+fmt(p.dt)+"</td><td>"+fmt(p.t)+"</td><td>"+fmt(p.y)+" °C</td><td>"+(diff>0?"+":"")+fmt(diff)+" °C</td></tr>";
+   }).join("");
+   active=rows; by("warning").textContent="";by("state").textContent="Actualizado";by("csv").disabled=false;
+ }catch(error){by("warning").textContent=error.message;by("state").textContent="Último perfil válido";by("csv").disabled=true;}
+}
+by("editor").onsubmit=e=>{e.preventDefault();render()};
+by("start").oninput=by("stages").oninput=()=>{by("csv").disabled=true;by("state").textContent="Cambios pendientes"};
+by("preset").onchange=()=>{
+ const [initial,stages]=examples[Number(by("preset").value)];
+ by("start").value=initial; by("stages").value=stages; render();
+};
+by("csv").onclick=()=>{
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([csvText(active)],{type:"text/csv;charset=utf-8"}));
+ a.download="perfil.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+render();
+</script>
+</html>
